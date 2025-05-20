@@ -1,11 +1,16 @@
 const express = require('express');
 const router = express.Router();
-const { upload, s3 } = require('../config/s3');
+const { s3 } = require('../config/s3');
 const Document = require('../models/Document');
 const Category = require('../models/Category');
+const multer = require('multer');
+const storage = multer.memoryStorage();
+const uploadMiddleware = multer({ storage: storage });
 
 // Upload single file
-router.post('/single', upload.single('file'), async (req, res) => {
+router.post('/single', uploadMiddleware.single('file'), async (req, res) => {
+  let document = null;
+  
   try {
     if (!req.file) {
       console.error('No file in request');
@@ -27,43 +32,50 @@ router.post('/single', upload.single('file'), async (req, res) => {
       }
     }
 
-    // Verify S3 upload was successful
-    if (!req.file.location) {
-      console.error('S3 upload failed - no location returned');
-      return res.status(500).json({ message: 'Failed to upload file to S3' });
-    }
+    // Upload to S3 first
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const s3Key = `${categoryName}/${uniqueSuffix}-${req.file.originalname}`;
 
-    const document = new Document({
-      filename: req.file.key,
+    const s3Params = {
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: s3Key,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype
+    };
+
+    const s3Upload = await s3.upload(s3Params).promise();
+
+    // Create document in MongoDB with S3 information
+    document = new Document({
+      filename: req.file.originalname,
       originalName: req.file.originalname,
       category: categoryId || 'uncategorized',
       categoryName: categoryName,
       tags: req.body.tags ? req.body.tags.split(',').map(tag => tag.trim()) : [],
-      s3Key: req.file.key,
-      s3Url: req.file.location,
       size: req.file.size,
       mimeType: req.file.mimetype,
       isProcessed: req.body.processWithAI === 'true',
-      isSearchable: req.body.makeSearchable === 'true'
+      isSearchable: req.body.makeSearchable === 'true',
+      status: 'completed',
+      s3Key: s3Key,
+      s3Url: s3Upload.Location
     });
 
-    console.log('Saving document to MongoDB:', document);
-
     await document.save();
-    console.log('Document saved successfully');
-    
+    console.log('Document created in MongoDB with S3 information');
     res.status(201).json(document);
+
   } catch (error) {
     console.error('Upload error:', error);
     
-    // If there was an error and the file was uploaded to S3, try to delete it
-    if (req.file && req.file.key) {
+    // If S3 upload succeeded but MongoDB save failed, try to clean up S3
+    if (error.name === 'ValidationError' && document) {
       try {
         await s3.deleteObject({
           Bucket: process.env.AWS_BUCKET_NAME,
-          Key: req.file.key
+          Key: document.s3Key
         }).promise();
-        console.log('Cleaned up S3 file after error');
+        console.log('Cleaned up S3 file after MongoDB save failure');
       } catch (cleanupError) {
         console.error('Error cleaning up S3 file:', cleanupError);
       }
