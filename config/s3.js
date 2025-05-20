@@ -24,13 +24,30 @@ const upload = multer({
     s3: s3,
     bucket: process.env.AWS_BUCKET_NAME,
     contentType: multerS3.AUTO_CONTENT_TYPE,
-    metadata: function (req, file, cb) {
+    metadata: function (req, file, cb, categoryId) {
       cb(null, { fieldName: file.fieldname });
     },
-    key: function (req, file, cb) {
-      const category = req.body.category || 'uncategorized';
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, `${category}/${uniqueSuffix}-${file.originalname}`);
+    key: async function (req, file, cb) {
+      try {
+        let categoryName = 'uncategorized';
+        console.log('Request body:', req.body);
+        console.log('File information:', file);
+
+        if (req.body.category) {
+          const Category = require('../models/Category');
+          const category = await Category.findById(req.body.category);
+          console.log('Category 11111111111:', category);
+          if (category) {
+            categoryName = category.name;
+          }
+        }
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, `${categoryName}/${uniqueSuffix}-${file.originalname}`);
+      } catch (error) {
+        console.error('Error getting category name:', error);
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, `uncategorized/${uniqueSuffix}-${file.originalname}`);
+      }
     }
   }),
   fileFilter: (req, file, cb) => {

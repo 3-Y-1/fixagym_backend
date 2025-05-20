@@ -2,23 +2,29 @@ const express = require('express');
 const router = express.Router();
 const { upload, s3 } = require('../config/s3');
 const Document = require('../models/Document');
+const Category = require('../models/Category');
 
 // Upload single file
 router.post('/single', upload.single('file'), async (req, res) => {
   try {
-    console.log('Received upload request:', {
-      file: req.file,
-      body: req.body
-    });
-
     if (!req.file) {
       console.error('No file in request');
       return res.status(400).json({ message: 'No file uploaded' });
     }
 
-    if (!req.body.category) {
-      console.error('No category provided');
-      return res.status(400).json({ message: 'Category is required' });
+    let categoryName = 'uncategorized';
+    let categoryId = null;
+
+    if (req.body.category) {
+      try {
+        const category = await Category.findById(req.body.category);
+        if (category) {
+          categoryName = category.name;
+          categoryId = category._id;
+        }
+      } catch (error) {
+        console.error('Error finding category:', error);
+      }
     }
 
     // Verify S3 upload was successful
@@ -30,7 +36,8 @@ router.post('/single', upload.single('file'), async (req, res) => {
     const document = new Document({
       filename: req.file.key,
       originalName: req.file.originalname,
-      category: req.body.category,
+      category: categoryId || 'uncategorized',
+      categoryName: categoryName,
       tags: req.body.tags ? req.body.tags.split(',').map(tag => tag.trim()) : [],
       s3Key: req.file.key,
       s3Url: req.file.location,

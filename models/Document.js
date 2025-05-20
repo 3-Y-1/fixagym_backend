@@ -10,8 +10,14 @@ const documentSchema = new mongoose.Schema({
     required: true
   },
   category: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    default: 'uncategorized'
+  },
+  categoryName: {
     type: String,
-    required: true
+    required: true,
+    default: 'uncategorized'
   },
   tags: [{
     type: String
