@@ -47,18 +47,16 @@ router.post('/single', uploadMiddleware.single('file'), async (req, res) => {
 
     // Create document in MongoDB with S3 information
     document = new Document({
+      title: req.file.originalname,
       filename: req.file.originalname,
-      originalName: req.file.originalname,
-      category: categoryId || 'uncategorized',
-      categoryName: categoryName,
+      fileType: req.file.mimetype,
+      fileSize: req.file.size,
+      url: s3Upload.Location,
+      categoryId: categoryId || 'uncategorized',
+      userId: req.user?._id, // Optional user ID if available
       tags: req.body.tags ? req.body.tags.split(',').map(tag => tag.trim()) : [],
-      size: req.file.size,
-      mimeType: req.file.mimetype,
-      isProcessed: req.body.processWithAI === 'true',
-      isSearchable: req.body.makeSearchable === 'true',
-      status: 'completed',
-      s3Key: s3Key,
-      s3Url: s3Upload.Location
+      trainingStatus: req.body.processWithAI === 'true' ? 'untrained' : 'untrained',
+      s3Key: s3Key
     });
 
     await document.save();

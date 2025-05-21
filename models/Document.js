@@ -31,7 +31,7 @@ const documentSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: false
   },
   trainingStatus: {
     type: String,
@@ -41,6 +41,10 @@ const documentSchema = new mongoose.Schema({
   tags: [{
     type: String,
   }],
+  s3Key: {
+    type: String,
+    required: true
+  }
 }, {
   timestamps: true,
   toJSON: { virtuals: true },

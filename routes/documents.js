@@ -23,7 +23,7 @@ router.get('/', async (req, res) => {
       .sort({ [sortBy]: sortOrder })
       .skip((page - 1) * limit)
       .limit(limit)
-      .populate('categoryId', 'name')
+      .populate('categoryId', 'name color')
       .lean();
 
     // Transform the documents to include id
@@ -31,7 +31,13 @@ router.get('/', async (req, res) => {
       ...doc,
       id: doc._id.toString(),
       _id: undefined,
-      trainingStatus: doc.trainingStatus || 'untrained' // Ensure trainingStatus has a default value
+      trainingStatus: doc.trainingStatus || 'untrained', // Ensure trainingStatus has a default value
+      category: doc.categoryId ? {
+        id: doc.categoryId._id.toString(),
+        name: doc.categoryId.name,
+        color: doc.categoryId.color
+      } : null,
+      categoryId: doc.categoryId ? doc.categoryId._id.toString() : undefined
     }));
 
     console.log('Raw documents:', documents);
@@ -53,7 +59,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const document = await Document.findById(req.params.id)
-      .populate('categoryId', 'name')
+      .populate('categoryId', 'name color')
       .lean();
 
     if (!document) {
@@ -64,7 +70,13 @@ router.get('/:id', async (req, res) => {
     const transformedDocument = {
       ...document,
       id: document._id.toString(),
-      _id: undefined
+      _id: undefined,
+      category: document.categoryId ? {
+        id: document.categoryId._id.toString(),
+        name: document.categoryId.name,
+        color: document.categoryId.color
+      } : null,
+      categoryId: document.categoryId ? document.categoryId._id.toString() : undefined
     };
 
     res.json(transformedDocument);
