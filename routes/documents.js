@@ -40,8 +40,8 @@ router.get('/', async (req, res) => {
       categoryId: doc.categoryId ? doc.categoryId._id.toString() : undefined
     }));
 
-    console.log('Raw documents:', documents);
-    console.log('Transformed documents:', transformedDocuments);
+    // console.log('Raw documents:', documents);
+    // console.log('Transformed documents:', transformedDocuments);
 
     res.json({
       documents: transformedDocuments,
