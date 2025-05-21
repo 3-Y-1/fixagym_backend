@@ -1,55 +1,65 @@
 const mongoose = require('mongoose');
 
 const documentSchema = new mongoose.Schema({
+  title: {
+    type: String,
+    required: true
+  },
   filename: {
     type: String,
     required: true
   },
-  originalName: {
+  fileType: {
     type: String,
     required: true
   },
-  category: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Category',
-    default: 'uncategorized'
+  fileSize: {
+    type: Number,
+    required: true
   },
-  categoryName: {
+  url: {
     type: String,
-    required: true,
-    default: 'uncategorized'
+    required: true
+  },
+  thumbnail: {
+    type: String,
+  },
+  categoryId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category'
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: false
+  },
+  trainingStatus: {
+    type: String,
+    enum: ['untrained', 'training', 'trained', 'failed'],
+    default: 'untrained'
   },
   tags: [{
-    type: String
+    type: String,
   }],
   s3Key: {
     type: String,
     required: true
-  },
-  s3Url: {
-    type: String,
-    required: true
-  },
-  size: {
-    type: Number,
-    required: true
-  },
-  mimeType: {
-    type: String,
-    required: true
-  },
-  isProcessed: {
-    type: Boolean,
-    default: false
-  },
-  isSearchable: {
-    type: Boolean,
-    default: false
-  },
-  uploadedAt: {
-    type: Date,
-    default: Date.now
   }
+}, {
+  timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
+});
+
+// Add virtual for id
+documentSchema.virtual('id').get(function() {
+  return this._id.toHexString();
+});
+
+// Update the updatedAt timestamp before saving
+documentSchema.pre('save', function(next) {
+  this.updatedAt = Date.now();
+  next();
 });
 
 module.exports = mongoose.model('Document', documentSchema); 
