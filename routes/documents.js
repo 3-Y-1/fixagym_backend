@@ -6,7 +6,7 @@ const Document = require('../models/Document');
 router.get('/', async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const limit = parseInt(req.query.limit) || 20;
     const search = req.query.search || '';
     const sortBy = req.query.sortBy || 'uploadedAt';
     const sortOrder = req.query.sortOrder === 'desc' ? -1 : 1;
@@ -18,9 +18,15 @@ router.get('/', async (req, res) => {
       ]
     };
 
+    // Ensure consistent sort order by adding _id as secondary sort
+    const sortOptions = {
+      [sortBy]: sortOrder,
+      _id: 1 // Add secondary sort by _id to ensure consistent ordering
+    };
+
     const total = await Document.countDocuments(query);
     const documents = await Document.find(query)
-      .sort({ [sortBy]: sortOrder })
+      .sort(sortOptions)
       .skip((page - 1) * limit)
       .limit(limit)
       .populate('categoryId', 'name color')
@@ -42,6 +48,11 @@ router.get('/', async (req, res) => {
 
     // console.log('Raw documents:', documents);
     // console.log('Transformed documents:', transformedDocuments);
+
+    console.log('Total documents:', total);
+    console.log('Transformed documents:', transformedDocuments);
+    console.log('Page:', page);
+    console.log('Limit:', limit);
 
     res.json({
       documents: transformedDocuments,
@@ -137,4 +148,4 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-module.exports = router; 
+module.exports = router;
